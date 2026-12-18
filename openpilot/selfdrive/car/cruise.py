@@ -98,6 +98,11 @@ class VCruiseHelper:
     if not self.button_change_states[button_type]["enabled"]:
       return
 
+    # GWM: every press steps 5 km/h and snaps to a multiple of 5, as the car's own
+    # ICC does - stepping by 1 needs a dozen presses to change speed noticeably
+    if self.CP.brand == "gwm":
+      long_press = True
+
     v_cruise_delta = v_cruise_delta * (5 if long_press else 1)
     if long_press and self.v_cruise_kph % v_cruise_delta != 0:  # partial interval
       self.v_cruise_kph = CRUISE_NEAREST_FUNC[button_type](self.v_cruise_kph / v_cruise_delta) * v_cruise_delta

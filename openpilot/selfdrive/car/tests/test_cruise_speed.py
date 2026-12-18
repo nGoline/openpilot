@@ -151,3 +151,25 @@ class TestVCruiseHelper(OpenpilotTestCase):
       self.enable(float(v_ego))
       assert V_CRUISE_INITIAL <= self.v_cruise_helper.v_cruise_kph <= V_CRUISE_MAX
       assert self.v_cruise_helper.v_cruise_initialized
+
+
+class TestVCruiseHelperGwm(OpenpilotTestCase):
+  def setup_method(self):
+    self.v_cruise_helper = VCruiseHelper(car.CarParams(pcmCruise=False, brand="gwm"))
+    for _ in range(2):
+      self.v_cruise_helper.update_v_cruise(car.CarState(cruiseState={"available": False}), enabled=False, is_metric=True)
+
+  def press(self, btn):
+    for pressed in (True, False):
+      CS = car.CarState(cruiseState={"available": True})
+      CS.buttonEvents = [ButtonEvent(type=btn, pressed=pressed)]
+      self.v_cruise_helper.update_v_cruise(CS, enabled=True, is_metric=True)
+    return self.v_cruise_helper.v_cruise_kph
+
+  def test_short_press_steps_5_and_snaps(self):
+    self.v_cruise_helper.initialize_v_cruise(car.CarState(vEgo=47 * CV.KPH_TO_MS), V_CRUISE_INITIAL)
+    assert self.v_cruise_helper.v_cruise_kph == 47
+    assert self.press(ButtonType.accelCruise) == 50   # snaps up to the next multiple of 5
+    assert self.press(ButtonType.accelCruise) == 55
+    assert self.press(ButtonType.decelCruise) == 50
+    assert self.press(ButtonType.decelCruise) == 45
